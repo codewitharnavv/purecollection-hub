@@ -68,8 +68,14 @@ export async function requestOtp(phoneE164: string, ip: string): Promise<OtpRequ
     console.warn('SMS provider not configured; OTP not delivered (dev mode).');
   }
 
-  // Dev convenience only — never set in production
-  const devCode = process.env.NODE_ENV !== 'production' ? code : undefined;
+  // Dev convenience — gated by explicit flags so a production deployment
+  // NEVER echoes codes: NODE_ENV=development (local) or OTP_DEV_ECHO=1
+  // (cloud test deployments without an SMS provider). Keep OTP_DEV_ECHO
+  // unset in real launches.
+  const devCode =
+    process.env.NODE_ENV !== 'production' || process.env.OTP_DEV_ECHO === '1'
+      ? code
+      : undefined;
   return { ok: true, resendAfter: RESEND_COOLDOWN_S, devCode };
 }
 
