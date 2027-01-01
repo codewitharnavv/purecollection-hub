@@ -143,6 +143,18 @@ export async function POST(req: NextRequest) {
     });
 
     if ('error' in result && result.error) return fail(409, result.error);
+
+    // Nudge the worker so the outbox alert goes out immediately instead of
+    // waiting for the (possibly daily) cron. Fire-and-forget: a missed ping
+    // is harmless — the cron picks the job up later regardless.
+    if (process.env.WORKER_SECRET && process.env.SITE_ORIGIN) {
+      fetch(`${process.env.SITE_ORIGIN}/api/cron/worker`, {
+        method: 'GET',
+        headers: { authorization: `Bearer ${process.env.WORKER_SECRET}` },
+        cache: 'no-store',
+      }).catch(() => {});
+    }
+
     return Response.json({ ok: true, ...result });
   } catch (e) {
     return errorResponse(e);
